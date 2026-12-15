@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta Ad Analysis: Scale or Kill for Meta Ads</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">Meta Ad Analysis</div>
+        <div class="brand-sub">Which Meta ads to scale, keep testing, or kill</div>
+      </div>
+    </div>
+    <div class="source" id="sourceInfo" hidden>
+      <span class="source-pill" id="sourcePill"></span>
+      <button class="btn btn-ghost" id="changeSourceBtn" type="button">Change data</button>
+    </div>
+  </header>
+
+  <!-- ===================== Welcome / data source ===================== -->
+  <section id="welcome" class="welcome" hidden>
+    <button class="btn btn-ghost" id="backBtn" type="button" hidden>← Back to dashboard</button>
+    <h1>Bring in your ads</h1>
+    <p class="lead">Your data stays on your computer. Nothing is uploaded anywhere. Meta data is pulled straight from Meta's API into this page.</p>
+
+    <div class="source-cards">
+      <article class="source-card">
+        <div class="sc-head"><span class="sc-num">A</span><h2>Connect Meta Ads</h2></div>
+        <p>Paste an access token and pick an ad account. You can refresh any time.</p>
+        <button class="btn btn-primary" type="button" data-open="metaPanel">Connect</button>
+      </article>
+      <article class="source-card">
+        <div class="sc-head"><span class="sc-num">B</span><h2>Upload a CSV</h2></div>
+        <p>Export the Ads tab from Ads Manager and drop the file here. No setup needed.</p>
+        <button class="btn btn-primary" type="button" data-open="csvPanel">Upload CSV</button>
+      </article>
+      <article class="source-card">
+        <div class="sc-head"><span class="sc-num">C</span><h2>Try sample data</h2></div>
+        <p>140 made-up ads, so you can see how it works first.</p>
+        <button class="btn" type="button" id="loadSampleBtn">Load sample</button>
+      </article>
+    </div>
+
+    <!-- Meta connect panel -->
+    <div class="panel" id="metaPanel" hidden>
+      <div class="panel-grid">
+        <div>
+          <h3>Connect Meta Ads</h3>
+          <label class="field">
+            <span>Access token</span>
+            <input type="password" id="tokenInput" autocomplete="off" spellcheck="false" placeholder="EAAB…">
+          </label>
+          <label class="check"><input type="checkbox" id="rememberToken"> Remember this token on this computer</label>
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <label class="field"><span>Graph API version</span><input type="text" id="apiVersion" value="v24.0"></label>
+          </details>
+          <div class="row-actions">
+            <button class="btn btn-primary" type="button" id="verifyTokenBtn">Find my ad accounts</button>
+          </div>
+          <div id="accountStep" hidden>
+            <label class="field"><span>Ad account</span><select id="accountSelect"></select></label>
+            <label class="field"><span>Date range</span>
+              <select id="datePreset">
+                <option value="last_7d">Last 7 days</option>
+                <option value="last_14d">Last 14 days</option>
+                <option value="last_30d" selected>Last 30 days</option>
+                <option value="last_90d">Last 90 days</option>
+                <option value="maximum">Lifetime</option>
+              </select>
+            </label>
+            <div class="row-actions"><button class="btn btn-primary" type="button" id="loadMetaBtn">Load ads</button></div>
+          </div>
+          <p class="status" id="metaStatus" role="status"></p>
+          <p class="fineprint">The token is only ever sent to <code>graph.facebook.com</code>. It only needs <b>ads_read</b>, which is read-only, so this app cannot change your ads.</p>
+        </div>
+
+        <div class="guide">
+          <h3>How to get a token</h3>
+
+          <h4 class="guide-sub">First: create a Meta app (one time)</h4>
+          <ol class="steps">
+            <li>Go to <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> and click <b>Create App</b>. Name it anything (e.g. "Meta Ad Analysis").</li>
+            <li><b>Use cases:</b> in the left filter, click <b>Ads and monetization</b>, then tick <b>Measure ad performance data with Marketing API</b>. If that exact name isn't there, pick the one that mentions <b>Marketing API</b> and reading ad performance. Don't pick "Other", which Meta is retiring.</li>
+            <li><b>Business:</b> choose the Business portfolio that owns the ad accounts you want to use.</li>
+            <li>Click through <b>Requirements</b> and <b>Overview</b>, then <b>Create app</b>.</li>
+          </ol>
+
+          <h4 class="guide-sub">Then: choose which accounts the token can see</h4>
+          <div class="tabs" role="tablist">
+            <button role="tab" class="tab active" data-tab="durable" type="button">Only the accounts I pick (recommended)</button>
+            <button role="tab" class="tab" data-tab="quick" type="button">Quick: every account I can see</button>
+          </div>
+          <ol class="steps" data-tabpanel="durable">
+            <li>Open <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener">Business Settings → Users → System users</a> and click <b>Add</b>. Name it "Meta Ad Analysis" and give it the <b>Employee</b> role. You need to be an admin of the Business portfolio.</li>
+            <li>With the system user selected, click <b>Assign assets → Ad accounts</b>. <b>Tick only the accounts you want this app to see</b>, and give them <b>View performance</b> access only. Leave "Manage campaigns" off.</li>
+            <li>Go to <b>Business Settings → Accounts → Apps</b> and select your app. It should say <b>owned by</b> your portfolio. Don't click <b>Add</b> (that errors with "You don't own this app"). Click <b>Assign people</b>, pick your system user, and give it <b>Develop app</b>. <i>Skip this and the next step shows "No permissions available".</i></li>
+            <li>Back on the system user, click <b>Generate new token</b>. Pick your app, set expiration to <b>Never</b>, and tick only <code>ads_read</code>.</li>
+            <li>Paste the token on the left and click <b>Find my ad accounts</b>. Only the accounts you ticked should appear.</li>
+          </ol>
+          <div class="perm-table" data-tabpanel="durable">
+            <div class="perm-title">System user permissions checklist</div>
+            <table>
+              <thead><tr><th>Where</th><th>Set it to</th><th>Leave off</th></tr></thead>
+              <tbody>
+                <tr><td>System user role</td><td><b>Employee</b></td><td>Admin</td></tr>
+                <tr><td>Ad account access<br><span class="perm-where">Assign assets → Ad accounts</span></td><td><b>View performance</b>, only on the accounts you want</td><td>Manage campaigns, Full control, other accounts</td></tr>
+                <tr><td>App role<br><span class="perm-where">Apps → your app → Assign people</span></td><td><b>Develop app</b></td><td>Full control / Manage app</td></tr>
+                <tr><td>Token permissions<br><span class="perm-where">Generate new token</span></td><td><b><code>ads_read</code></b> only</td><td><code>ads_management</code>, <code>business_management</code>, and everything else</td></tr>
+                <tr><td>Token expiration</td><td><b>Never</b></td><td>(60 days also works, but you'll have to redo this)</td></tr>
+              </tbody>
+            </table>
+            <p>With these settings the token can read reports for the accounts you picked, and nothing else. It can't edit ads, spend money, or see other accounts.</p>
+          </div>
+          <div class="steps-note" data-tabpanel="durable">
+            <b>Add or remove accounts later</b> in the same system user's <b>Assign assets</b>, and the change applies to the same token. To cut off access completely, click <b>Revoke tokens</b>.<br>
+            <b>Accounts in different Business portfolios?</b> A system user can only see accounts in (or shared with) its own portfolio. Create one per portfolio and switch tokens in the app.
+          </div>
+          <div class="steps-warn" data-tabpanel="quick" hidden>This token acts as <i>you</i>, so it can read <b>every ad account your Facebook login can access</b>. Use the other tab if that's not okay.</div>
+          <ol class="steps" data-tabpanel="quick" hidden>
+            <li>Open the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>. In the right panel select your new app under <b>Meta App</b>.</li>
+            <li>Under <b>Permissions</b>, add <code>ads_read</code>. Then click <b>Generate Access Token</b> and approve the popup.</li>
+            <li>That token expires in about an hour. To stretch it to ~60 days, paste it into the <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener">Access Token Debugger</a>, click <b>Debug</b>, then <b>Extend Access Token</b> at the bottom.</li>
+            <li>Copy the extended token and paste it into the box on the left.</li>
+          </ol>
+          <p class="fineprint">Meta renames these menus from time to time. If a step looks different, look for the same words nearby.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CSV panel -->
+    <div class="panel" id="csvPanel" hidden>
+      <div class="panel-grid">
+        <div>
+          <h3>Upload a CSV</h3>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="csvInput" accept=".csv,text/csv" hidden>
+            <span class="dz-title">Drop your Ads Manager CSV here</span>
+            <span class="dz-sub">or click to choose a file</span>
+          </label>
+          <p class="status" id="csvStatus" role="status"></p>
+        </div>
+        <div class="guide">
+          <h3>How to export from Ads Manager</h3>
+          <ol class="steps">
+            <li>In <a href="https://adsmanager.facebook.com" target="_blank" rel="noopener">Ads Manager</a>, open the <b>Ads</b> tab (not Campaigns or Ad sets).</li>
+            <li>Pick your date range, top right.</li>
+            <li>Make sure your columns include <b>Ad name</b>, <b>Delivery</b>, <b>Amount spent</b>, <b>Impressions</b>, <b>Reach</b>, and your conversion column (e.g. <b>Results</b>, <b>Purchases</b> or <b>Leads</b>). <i>Columns → Customize columns</i> lets you add them.</li>
+            <li>Click <b>Reports → Export table data…</b>, choose <b>.csv</b>, and export.</li>
+            <li>Drop the file on the left. You'll pick which column counts as a conversion after it loads.</li>
+          </ol>
+          <p class="fineprint">Want to test first? Use <a href="samples/sample-ads-manager-export.csv" download>this made-up export</a>.</p>
+          <p class="fineprint">Don't use a daily breakdown. If your export has one row per ad per day, rows are combined, but reach becomes approximate.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Dashboard ===================== -->
+  <section id="dashboard" hidden>
+    <div class="controls" role="group" aria-label="Dashboard controls">
+      <div class="ctl">
+        <label for="eventSelect">Conversion event</label>
+        <div class="ctl-row">
+          <select id="eventSelect"></select>
+          <button class="btn btn-ghost btn-sm" id="setDefaultEventBtn" type="button" title="Use this event by default next time">Set as default</button>
+        </div>
+      </div>
+      <div class="ctl ctl-wide">
+        <label for="targetRange">Target CPA <span class="ctl-val" id="targetVal"></span></label>
+        <div class="ctl-row">
+          <input type="range" id="targetRange" min="1" max="500" step="1">
+          <input type="number" id="targetNumber" min="0.01" step="any" class="num">
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="label-row">
+          <label for="confRange">Confidence <span class="ctl-val" id="confVal"></span></label>
+          <span class="info" tabindex="0" role="button" aria-label="What does confidence do?" aria-describedby="confInfo">
+            <span class="info-icon" aria-hidden="true">i</span>
+            <span class="info-pop" id="confInfo" role="tooltip">
+              <b>How sure the app must be before it calls an ad Scale or Kill.</b> Anything less stays in Test.
+              <span class="info-gap"></span>
+              <b>Why it's never 100%:</b> a $50 CPA from 2 purchases could easily be luck. Against a $60 target, it's only ~77% likely the ad truly beats it. The same $50 CPA from 50 purchases is ~91% likely. Same CPA, more proof.
+              <span class="info-gap"></span>
+              <b>Higher (95%+)</b> means fewer wrong calls, but more spend before deciding.<br>
+              <b>Lower (75–80%)</b> means faster calls on less data, but some will be wrong.
+              <span class="info-gap"></span>
+              Rule of thumb: ~80% for small budgets, 90% as a default, 95%+ before putting serious money behind an ad.
+            </span>
+          </span>
+        </div>
+        <div class="ctl-row"><input type="range" id="confRange" min="70" max="99" step="1"></div>
+      </div>
+      <div class="ctl" id="accountCtl" hidden>
+        <label for="dashAccount">Ad account</label>
+        <div class="ctl-row"><select id="dashAccount" class="account-select"></select></div>
+      </div>
+      <div class="ctl" id="dateCtl" hidden>
+        <label for="dashDatePreset">Date range</label>
+        <div class="ctl-row">
+          <select id="dashDatePreset">
+            <option value="last_7d">Last 7 days</option>
+            <option value="last_14d">Last 14 days</option>
+            <option value="last_30d">Last 30 days</option>
+            <option value="last_90d">Last 90 days</option>
+            <option value="maximum">Lifetime</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="refreshBtn" type="button">Refresh</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label">Delivery</span>
+        <label class="switch">
+          <input type="checkbox" id="showInactive">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span id="showInactiveLabel">Show inactive ads</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="cards">
+      <article class="card" id="card1">
+        <header class="card-head">
+          <span class="card-num">1</span>
+          <h2>Scale or Kill</h2>
+        </header>
+        <p class="card-sub">Each dot is an ad: spend (log scale) vs CPA. Drag the target line or use the slider.</p>
+        <div class="legend" id="legend1"></div>
+        <div class="chart-wrap" id="chart1"></div>
+        <div class="tooltip" id="tip1" hidden></div>
+      </article>
+
+      <article class="card" id="card2">
+        <header class="card-head">
+          <span class="card-num">2</span>
+          <h2>Reach cost vs CPA</h2>
+        </header>
+        <p class="card-sub">Bubble size = reach. Lines split at the account medians. Click a legend item to hide that group.</p>
+        <div class="legend" id="legend2"></div>
+        <div class="chart-wrap" id="chart2"></div>
+        <div class="tooltip" id="tip2" hidden></div>
+      </article>
+    </div>
+
+    <article class="card table-card">
+      <header class="card-head table-head">
+        <h2>All ads</h2>
+        <div class="table-tools">
+          <select id="verdictFilter" aria-label="Filter by verdict">
+            <option value="all">All verdicts</option>
+            <option value="scale">Scale</option>
+            <option value="test">Test</option>
+            <option value="kill">Kill</option>
+          </select>
+          <input type="search" id="tableSearch" placeholder="Search ads or campaigns" aria-label="Search">
+          <button class="btn btn-sm" id="exportBtn" type="button">Download CSV</button>
+        </div>
+      </header>
+      <div class="table-scroll">
+        <table class="data-table" id="adTable"></table>
+      </div>
+    </article>
+
+    <details class="card method">
+      <summary>How the verdicts work</summary>
+      <div class="method-body">
+        <p>Each ad's conversions are treated as random draws: an ad that's truly on target averages one conversion per target-CPA of spend. Given how much an ad has spent and how many conversions it got, the app computes the probability that its <i>true</i> CPA is below your target. It uses a Gamma–Poisson model with a weak prior that assumes no prior conversions.</p>
+        <ul>
+          <li><b>Scale</b>: at least your confidence level (e.g. 90%) sure the ad beats the target.</li>
+          <li><b>Kill</b>: at least that sure it misses the target.</li>
+          <li><b>Test</b>: not enough evidence either way yet, so keep spending.</li>
+        </ul>
+        <p>The green and red curves mark those cut-offs at every spend level. Low spend needs a very cheap (or very expensive) CPA to be conclusive. As spend grows, both curves close in on the target. An ad with zero conversions is killed once it has spent about 2.3× your target at 90% confidence.</p>
+        <p><b>Chart 2</b> splits ads with at least one conversion at the median CPMr and the median CPA. CPMr is the cost to reach 1,000 unique people (spend ÷ reach × 1,000). Ads with no conversions have no CPA, so they're left off this chart.</p>
+      </div>
+    </details>
+  </section>
+
+  <footer class="foot">
+    Open source · runs entirely in your browser · <a href="#" id="clearDataLink">Forget saved token &amp; settings</a>
+  </footer>
+</div>
+
+<script src="js/stats.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
